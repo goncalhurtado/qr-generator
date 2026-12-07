@@ -1,50 +1,54 @@
-# React QR Code Generator
+# QR Code Generator
 
-This project is a QR code generator built with React, leveraging the react-qr-code npm library. It enables the creation of QR codes for various data types, including email addresses and web links, streamlining the process of generating and sharing information quickly and effortlessly.
+A free, simple QR code generator. First shipped in 2023 with love and zero AI, and it's been handy for me and quite a few others. Now redesigned, with a little AI help this time.
 
-## Features
-* Generate QR Codes for Email Addresses: Easily create QR codes for your email address.
-* QR Code Generation for Web Links: Generate QR codes for web links, whether for sharing on messaging apps like WhatsApp or for direct links.
-* Integration with react-qr-code: Utilizes the power of the react-qr-code library for swift and efficient QR code generation.
-* Allows for customization by altering the color scheme of the generated QR codes.
+**Live at [qr.goncal.dev](https://qr.goncal.dev)**
 
-## Upcoming Features
-We are actively working on introducing new functionalities to further enhance the QR code generation experience, such as:
+- Links, WhatsApp (with a pre-written message), WiFi, email and plain text
+- Colors, transparent background, square / rounded / dot shapes, margin, and a logo in the middle
+- Download as PNG (512, 1024 or 2048 px) or SVG, or copy the image
+- Static QR codes: the content lives inside the code, so they never expire
+- Everything runs in the browser: nothing you type is sent to a server
+- Spanish at `/`, English at `/en/`
 
-* Support for vCard QR codes.
-* Advanced QR code customization.
-* Integration with cloud storage services.
-* Stay tuned for future updates!
+## Stack
 
-## Run
-`npm run dev`
-Initiates the application in development mode. Visit http://localhost:5173 in your browser to view the real-time application. The page will automatically refresh upon changes in the source code. Any style errors will also be displayed in the console.
+[Astro](https://astro.build) static site, one page per QR type and language, so each one can be found on its own.
+The generator is plain JavaScript on top of [`qrcode`](https://github.com/soldair/node-qrcode): it builds the code's shapes once
+(`src/scripts/qr-geometry.js`) and draws them as SVG for the preview and the SVG file, and on a canvas for the PNG.
 
-`npm run build`
-Builds the application for production in the build folder. This action optimizes the build for better performance by minimizing files. Once completed, your application will be ready for deployment in production.
+```
+src/
+  data/types.ts          the QR types and their URLs
+  scripts/payloads.js    what goes inside the code for each type
+  scripts/qr-geometry.js matrix -> shapes (SVG and canvas)
+  scripts/tool.js        the page: form, design, preview, downloads
+  i18n/                  languages, flags and copy (es.json is the reference)
+  pages/[...path].astro  every page: /, /whatsapp/, /en/wifi/...
+```
 
-`npm run lint`
-Runs ESLint to search and display style errors in your JavaScript and JSX files. This command uses the configuration defined in your project and provides an error report without allowing warnings in your code (--max-warnings 0).
+## Run it
 
-`npm run preview`
-Initiates a preview of the application using Vite. This functionality enables you to visualize your application in a development environment and conduct testing.
+```sh
+nvm use            # Node 24
+npm ci
+npm run dev        # http://localhost:4321
+```
 
-## Technologies
-* [**React**](https://es.react.dev/) - A JavaScript library for building user interfaces.
+`npm run build` checks the translations first (`npm run i18n:check`). Set `SITE_URL` at build time so canonical links,
+hreflang and the sitemap point to the real domain:
 
-### Additional frameworks and other implementations
-* [**Material UI**](https://mui.com/) - A popular React UI framework for building elegant applications.
-* [**icons-material (Material UI Icons)**](https://mui.com/material-ui/material-icons/) - Icons from Material UI.
-* [**react-qr-code**](https://www.npmjs.com/package/react-qr-code) - A React component to generate QR codes.
-* [**html2canvas**](https://www.npmjs.com/package/html2canvas) - A JavaScript library that renders HTML to canvas.
-* [**html-to-image**](https://www.npmjs.com/package/html-to-image) - Converts HTML/SVG to an image.
-* [**file-saver**](https://www.npmjs.com/package/file-saver) - Helps save files on the client-side.
+```sh
+SITE_URL=https://qr.goncal.dev npm run build
+```
 
-## Deploy on Netlify
-* [**Generador de Qr**](https://generador-de-qr.netlify.app/)
+## Add a language
 
-## Autor
-Goncal Hurtado [![portfolio](https://img.shields.io/badge/my_portfolio-000?style=for-the-badge&logo=ko-fi&logoColor=white)](https://goncalhurtado.netlify.app/) [![linkedin](https://img.shields.io/badge/linkedin-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/goncalhurtado/)
+1. Copy `src/i18n/locales/es.json` to `<code>.json` and translate the values.
+2. Add it to `src/i18n/languages.ts` and its flag to `src/i18n/flags.ts`.
+3. Run `npm run i18n:check`. Its pages appear under `/<code>/`.
 
+## Deploy
 
-
+The `Dockerfile` builds the site and serves it with nginx (pass `SITE_URL` as a build argument).
+`netlify.toml` only keeps the old address, `generador-de-qr.netlify.app`, redirecting to the new one with a 301.

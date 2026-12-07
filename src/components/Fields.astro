@@ -1,0 +1,83 @@
+---
+// The form for one type of QR code. Field `name`s are what src/scripts/payloads.js reads.
+import type { QrTypeId } from '../data/types';
+import type { Lang } from '../i18n/languages';
+import { useTranslations } from '../i18n';
+
+interface Props { type: QrTypeId; lang: Lang }
+const { type, lang } = Astro.props;
+const t = useTranslations(lang);
+const optional = `<span class="opt">${t('field.optional')}</span>`;
+---
+{type === 'link' && (
+  <div class="field">
+    <label for="f-url">{t('field.url')}</label>
+    <input id="f-url" name="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false"
+      placeholder={t('field.urlPlaceholder')} autofocus aria-describedby="f-url-err">
+    <p class="err" id="f-url-err" data-error-for="url" hidden></p>
+  </div>
+)}
+
+{type === 'whatsapp' && (
+  <>
+    <div class="field">
+      <label for="f-number">{t('field.waNumber')}</label>
+      <input id="f-number" name="number" type="tel" inputmode="numeric" autocomplete="tel"
+        placeholder="5491123456789" autofocus aria-describedby="f-number-hint f-number-err">
+      <p class="hint" id="f-number-hint">{t('field.waNumberHint')}</p>
+      <p class="err" id="f-number-err" data-error-for="number" hidden></p>
+    </div>
+    <div class="field">
+      <label for="f-message">{t('field.waMessage')} <Fragment set:html={optional} /></label>
+      <textarea id="f-message" name="message" rows="3" placeholder={t('field.waMessagePlaceholder')}></textarea>
+    </div>
+  </>
+)}
+
+{type === 'wifi' && (
+  <>
+    <div class="field">
+      <label for="f-ssid">{t('field.ssid')}</label>
+      <input id="f-ssid" name="ssid" type="text" autocapitalize="off" spellcheck="false" autofocus>
+    </div>
+    <div class="field">
+      <label for="f-password">{t('field.wifiPass')}</label>
+      <input id="f-password" name="password" type="text" autocapitalize="off" spellcheck="false" autocomplete="off">
+    </div>
+    <fieldset class="field">
+      <legend>{t('field.wifiSecurity')}</legend>
+      <div class="seg">
+        <label><input type="radio" name="security" value="WPA" checked><span>{t('field.wifiWpa')}</span></label>
+        <label><input type="radio" name="security" value="WEP"><span>{t('field.wifiWep')}</span></label>
+        <label><input type="radio" name="security" value="nopass"><span>{t('field.wifiNone')}</span></label>
+      </div>
+    </fieldset>
+    <label class="check"><input type="checkbox" name="hidden"> {t('field.wifiHidden')}</label>
+  </>
+)}
+
+{type === 'email' && (
+  <>
+    <div class="field">
+      <label for="f-to">{t('field.email')}</label>
+      <input id="f-to" name="to" type="email" autocapitalize="off" spellcheck="false"
+        placeholder={t('field.emailPlaceholder')} autofocus aria-describedby="f-to-err">
+      <p class="err" id="f-to-err" data-error-for="to" hidden></p>
+    </div>
+    <div class="field">
+      <label for="f-subject">{t('field.subject')} <Fragment set:html={optional} /></label>
+      <input id="f-subject" name="subject" type="text">
+    </div>
+    <div class="field">
+      <label for="f-body">{t('field.body')} <Fragment set:html={optional} /></label>
+      <textarea id="f-body" name="body" rows="3"></textarea>
+    </div>
+  </>
+)}
+
+{type === 'text' && (
+  <div class="field">
+    <label for="f-text">{t('field.text')}</label>
+    <textarea id="f-text" name="text" rows="6" autofocus></textarea>
+  </div>
+)}

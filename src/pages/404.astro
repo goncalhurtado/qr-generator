@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { DEFAULT_LANG } from '../i18n/languages';
+import { useTranslations } from '../i18n';
+
+const t = useTranslations(DEFAULT_LANG);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Layout lang={DEFAULT_LANG} title={`${t('notFound.title')} | ${t('site.name')}`} description={t('notFound.lead')} noindex>
+  <main class="wrap missing">
+    <h1>{t('notFound.title')}</h1>
+    <p>{t('notFound.lead')}</p>
+    <a class="btn btn-main" href={base}>{t('notFound.cta')}</a>
+  </main>
+</Layout>
