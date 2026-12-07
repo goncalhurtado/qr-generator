@@ -1,0 +1,240 @@
+---
+import QRCode from 'qrcode';
+import Layout from '../layouts/Layout.astro';
+import Fields from '../components/Fields.astro';
+import { QR_TYPES, type QrType } from '../data/types';
+import { DEFAULT_LANG, LANGUAGES, type Lang } from '../i18n/languages';
+import { FLAGS } from '../i18n/flags';
+import { dictionaries, langs, pagePath, useTranslations } from '../i18n';
+import { buildGeometry, toSvg } from '../scripts/qr-geometry.js';
+
+export function getStaticPaths() {
+  return langs.flatMap((lang) =>
+    QR_TYPES.map((type) => {
+      const path = pagePath(lang, type.slug).replace(/\/$/, '');
+      return { params: { path: path || undefined }, props: { lang, type } };
+    }),
+  );
+}
+
+const { lang, type } = Astro.props as { lang: Lang; type: QrType };
+const t = useTranslations(lang);
+const k = (key: string) => t(`type.${type.id}.${key}`);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const href = (l: Lang, slug: string) => base + pagePath(l, slug);
+const canonical = new URL(href(lang, type.slug), Astro.site).href;
+const repo = 'https://github.com/goncalhurtado/qr-generator';
+
+// Shown faded until there is something to encode; it also works without JavaScript.
+const sample = toSvg(buildGeometry(QRCode.create(canonical, { errorCorrectionLevel: 'M' }).modules, { shape: 'rounded', margin: 2 }), {
+  fg: '#1b2140',
+  bg: '#ffffff',
+});
+
+const faqIds = ['free', 'expire', 'edit', 'privacy', 'format', 'logo'];
+const steps = ['howto.step1', 'howto.step2', 'howto.step3'];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: k('h1'),
+    url: canonical,
+    description: k('metaDescription'),
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (web browser)',
+    inLanguage: lang,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'Goncal Hurtado', url: 'https://github.com/goncalhurtado' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqIds.map((id) => ({
+      '@type': 'Question',
+      name: t(`faq.${id}.q`),
+      acceptedAnswer: { '@type': 'Answer', text: t(`faq.${id}.a`) },
+    })),
+  },
+];
+
+// Strings the browser script needs, for this language only.
+const clientKeys = Object.keys(dictionaries[DEFAULT_LANG]).filter((key) => /^(error|warn|download)\./.test(key));
+const clientStrings = Object.fromEntries(clientKeys.map((key) => [key, t(key)]));
+
+const icons: Record<string, string> = {
+  link: '<path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/>',
+  whatsapp: '<path d="M4.5 16.5 5.4 13.6A6.5 6.5 0 1 1 7.6 15.6Z"/>',
+  wifi: '<path d="M2.5 7.5a10.5 10.5 0 0 1 15 0"/><path d="M5.2 10.4a6.8 6.8 0 0 1 9.6 0"/><path d="M7.9 13.2a3 3 0 0 1 4.2 0"/><circle cx="10" cy="15.8" r=".6"/>',
+  email: '<rect x="3" y="5" width="14" height="10.5" rx="1.5"/><path d="m3.5 6 6.5 5 6.5-5"/>',
+  text: '<path d="M4 5h12M4 8.5h12M4 12h8M4 15.5h5"/>',
+};
+---
+<Layout lang={lang} slug={type.slug} title={k('metaTitle')} description={k('metaDescription')} schema={schema}>
+  <header class="top wrap">
+    <a class="brand" href={href(lang, '')}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 1h8v8H1zM3 3v4h4V3zM11 1h8v8h-8zm2 2v4h4V3zM1 11h8v8H1zm2 2v4h4v-4zM4 4h2v2H4zm10 0h2v2h-2zM4 14h2v2H4zm7-3h3v3h-3zm5 0h3v3h-3zm-2 3h2v2h-2zm-3 2h3v3h-3zm5 0h3v3h-3z" fill-rule="evenodd"/></svg>
+      <span>{t('site.name')}</span>
+    </a>
+    <nav class="top-nav">
+      <details class="lang" id="langMenu">
+        <summary aria-label={t('nav.language')} title={t('nav.language')}>
+          <img src={FLAGS[lang]} alt="" width="20" height="15">
+          <span>{LANGUAGES[lang].short}</span>
+          <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+        </summary>
+        <ul>
+          {langs.map((l) => (
+          <li>
+            <a href={href(l, type.slug)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>
+              <img src={FLAGS[l]} alt="" width="20" height="15">
+              {LANGUAGES[l].name}
+            </a>
+          </li>
+          ))}
+        </ul>
+      </details>
+      <a class="source" href={repo} rel="noopener" aria-label={t('nav.source')} title={t('nav.source')}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <h1>{k('h1')}</h1>
+      <p class="lead">{k('lead')}</p>
+    </section>
+
+    <section class="tool wrap" id="tool" data-type={type.id} data-file={`qr-${type.id}`}>
+      <nav class="types" aria-label={t('nav.types')}>
+        {QR_TYPES.map((qt) => (
+          <a href={href(lang, qt.slug)} aria-current={qt.id === type.id ? 'page' : undefined}>
+          <svg viewBox="0 0 20 20" aria-hidden="true" set:html={icons[qt.id]} />
+          {t(`type.${qt.id}.tab`)}
+          </a>
+        ))}
+      </nav>
+
+      <div class="bench">
+        <form id="qrForm" class="block" autocomplete="off" novalidate>
+          <Fields type={type.id} lang={lang} />
+        </form>
+
+        <fieldset class="block design" id="design">
+          <legend>{t('style.title')}</legend>
+
+          <div class="row colors">
+            <label class="swatch">
+              <input type="color" name="fg" value="#000000">
+              <span>{t('style.fg')}</span>
+            </label>
+            <label class="swatch" id="bgSwatch">
+              <input type="color" name="bg" value="#ffffff">
+              <span>{t('style.bg')}</span>
+            </label>
+            <label class="check"><input type="checkbox" name="transparent"> {t('style.transparent')}</label>
+          </div>
+
+          <div class="row">
+            <span class="row-label" id="shapeLabel">{t('style.shape')}</span>
+            <div class="seg" role="radiogroup" aria-labelledby="shapeLabel">
+              <label><input type="radio" name="shape" value="square" checked><span>{t('style.shapeSquare')}</span></label>
+              <label><input type="radio" name="shape" value="rounded"><span>{t('style.shapeRounded')}</span></label>
+              <label><input type="radio" name="shape" value="dots"><span>{t('style.shapeDots')}</span></label>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-label" id="marginLabel">{t('style.margin')}</span>
+            <div class="seg" role="radiogroup" aria-labelledby="marginLabel">
+              <label><input type="radio" name="margin" value="0"><span>{t('style.marginNone')}</span></label>
+              <label><input type="radio" name="margin" value="2" checked><span>{t('style.marginSmall')}</span></label>
+              <label><input type="radio" name="margin" value="4"><span>{t('style.marginNormal')}</span></label>
+            </div>
+          </div>
+
+          <div class="row logo-row">
+            <span class="row-label">{t('style.logo')}</span>
+            <div class="logo-ctl">
+              <img id="logoThumb" alt="" hidden>
+              <label class="btn btn-ghost" for="logoInput">{t('style.logoAdd')}</label>
+              <input type="file" id="logoInput" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="visually-hidden">
+              <button type="button" class="btn btn-ghost" id="logoRemove" hidden>{t('style.logoRemove')}</button>
+            </div>
+            <p class="hint">{t('style.logoHint')}</p>
+            <p class="err" id="logoErr" hidden></p>
+          </div>
+
+          <button type="button" class="link-btn" id="resetDesign">{t('style.reset')}</button>
+        </fieldset>
+
+        <aside class="preview" aria-label={t('preview.label')}>
+          <div class="stage">
+          <div class="sticker" id="sticker" data-state="empty">
+            <span class="corner tl"></span><span class="corner tr"></span>
+            <span class="corner bl"></span><span class="corner br"></span>
+            <div class="qr" id="qrOut" set:html={sample} />
+            <div class="empty-note">
+              <p>{t('preview.empty')}</p>
+              <p class="dim">{t('preview.emptyHint')}</p>
+            </div>
+          </div>
+          </div>
+
+          <div class="payload" id="payloadBox" hidden>
+          <span class="payload-label">{t('preview.payload')}</span>
+          <p id="payloadText"></p>
+          </div>
+          <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+
+          <div class="actions">
+          <button type="button" class="btn btn-main" id="dlPng" disabled>{t('download.png')}</button>
+          <button type="button" class="btn" id="dlSvg" disabled>{t('download.svg')}</button>
+          <button type="button" class="btn" id="copyImg" disabled>{t('download.copy')}</button>
+          <label class="size">
+            <span>{t('download.size')}</span>
+            <select id="pngSize">
+              <option value="512">512 px</option>
+              <option value="1024" selected>1024 px</option>
+              <option value="2048">2048 px</option>
+            </select>
+          </label>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="info wrap">
+      <div class="about">
+        <h2>{k('aboutTitle')}</h2>
+        <p>{k('about1')}</p>
+        <p>{k('about2')}</p>
+      </div>
+      <div class="howto">
+        <h2>{t('howto.title')}</h2>
+        <ol>{steps.map((s) => <li>{t(s)}</li>)}</ol>
+      </div>
+      <div class="faq">
+        <h2>{t('faq.title')}</h2>
+        {faqIds.map((id) => (
+          <details>
+          <summary>{t(`faq.${id}.q`)}</summary>
+          <p>{t(`faq.${id}.a`)}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p>{t('footer.privacy')}</p>
+    <p>{t('footer.by')} <a href="https://github.com/goncalhurtado" rel="noopener">Goncal Hurtado</a></p>
+  </footer>
+
+  <script type="application/json" id="i18n" set:html={JSON.stringify(clientStrings)} />
+  <script>
+    import '../scripts/tool.js';
+  </script>
+</Layout>

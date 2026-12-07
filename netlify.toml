@@ -1,0 +1,12 @@
+# The site moved to https://qr.goncal.dev (served from the Dockerfile in this repo).
+# Netlify only keeps the old address alive to send people and search engines there with a 301.
+# Nothing is built here: this folder holds a fallback page for the rare client that ignores the redirect.
+[build]
+  command = "echo 'Netlify only redirects to qr.goncal.dev'"
+  publish = "netlify-redirect"
+
+[[redirects]]
+  from = "/*"
+  to = "https://qr.goncal.dev/:splat"
+  status = 301
+  force = true
